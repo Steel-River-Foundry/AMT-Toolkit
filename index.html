@@ -690,6 +690,46 @@ const FORMULAS = [
       { id:'LPM', label:'Flow', unit:'LPM', units:[{name:'LPM',factor:1},{name:'GPM',factor:3.785}] },
     ],
     calc:({bar,LPM})=>{ const kw=(bar*LPM)/600; return { value:kw, unit:'kW', alt:`${(kw*1.341).toFixed(2)} HP` }; }},
+  { id:'lin_hp', cat:'power', title:'Mechanical Linear Horsepower', formula:'HP = F × ft/min ÷ 33,000',
+    description:"Power to push or pull a load in a straight line at a steady speed: a cylinder, a slide, a conveyor, a winch. Enter the force if you know it. If you don't, enter the load's weight, friction and slope, and the calculator builds the force for you.",
+    extra:[
+      "1 HP = 550 ft·lbf per second = 33,000 ft·lbf per minute = 745.70 W (NIST SP 811 Appendix B; Wikipedia, 'Horsepower').",
+      "Friction force = μ × N. N is the force pressing the load onto the surface: the weight on level ground, weight × cos θ on a slope (HyperPhysics, 'Friction' and 'Inclined plane'; OpenStax University Physics Vol. 1, 6.2).",
+      "μ comes from the materials and lube. Get it from the bearing, guide or wear-pad maker's datasheet. Textbook tables are rough. Use static μ for breakaway, kinetic μ for steady running.",
+      "Slope angle: 0° = level, 90° = straight up, negative = moving downhill. Gravity adds W × sin θ going up and helps going down.",
+      "This is steady-speed power only. Speeding the load up takes extra force: use Newton's 2nd Law and add it to the force here."
+    ],
+    inputs:[
+      { id:'F', label:'Force, if known', unit:'lb', units:[{name:'lb',factor:1},{name:'US ton',factor:2000},{name:'N',factor:0.224809}], optional:true, hint:'Leave blank to build it from weight, friction and slope below.' },
+      { id:'W', label:'Load weight', unit:'lb', units:[{name:'lb',factor:1},{name:'US ton',factor:2000},{name:'kg',factor:2.20462}], optional:true, hint:'Used when force is blank.' },
+      { id:'mu', label:'Friction coefficient μ', unit:'μ', default:0, hint:'0 for none. From the datasheet for your guides, rollers or pads.' },
+      { id:'ang', label:'Slope angle', unit:'°', default:0, hint:'0 level · 90 straight up · negative going downhill.' },
+      { id:'v', label:'Speed', unit:'ft/min', units:[{name:'ft/min',factor:1},{name:'in/sec',factor:5},{name:'ft/sec',factor:60},{name:'m/sec',factor:196.850}] },
+      { id:'eff', label:'Drive efficiency', unit:'%', default:100, hint:'Gearbox, chain, screw etc. 100 = power at the load only.' },
+    ],
+    calc:({F,W,mu,ang,v,eff})=>{
+      const f=x=>{ const a=Math.abs(x); if(a===0) return '0'; return a<1 ? String(Number(x.toPrecision(4))) : (Math.round((x+Number.EPSILON)*100)/100).toFixed(2); };
+      const has=x=>x!==null && x!==undefined && !isNaN(x);
+      if(!(v>0) || !(eff>0) || eff>100 || mu<0 || ang<-90 || ang>90) return {value:null};
+      const steps=[]; let Fn;
+      if(has(F) && F>0){
+        Fn=F;
+        steps.push(`<b>Step 1 · Force</b><br>F = <b>${f(F)} lb</b> (entered)<br><span class="step-why">The push or pull needed to keep the load moving at steady speed.</span>`);
+      } else {
+        if(!(has(W) && W>0)) return {value:null};
+        const th=ang*Math.PI/180, N=W*Math.cos(th), Ff=mu*N, Fg=W*Math.sin(th);
+        Fn=Ff+Fg;
+        steps.push(`<b>Step 1 · Friction</b><br>N = W × cos θ = ${f(W)} × cos ${f(ang)}° = ${f(N)} lb<br>F friction = μ × N = ${f(mu)} × ${f(N)} = <b>${f(Ff)} lb</b><br><span class="step-why">N is how hard the load presses on what it slides on. μ sets how much of that becomes drag.</span>`);
+        steps.push(`<b>Step 2 · Gravity along the slope</b><br>F slope = W × sin θ = ${f(W)} × sin ${f(ang)}° = <b>${f(Fg)} lb</b><br><span class="step-why">${ang===0?'Level, so gravity neither helps nor hurts.':(ang>0?'Going uphill, part of the weight pulls back on the load.':'Going downhill, part of the weight helps push the load.')}</span>`);
+        steps.push(`<b>Step 3 · Total force</b><br>F = friction ${Fg<0?'−':'+'} slope = ${f(Ff)} ${Fg<0?'−':'+'} ${f(Math.abs(Fg))} = <b>${f(Fn)} lb</b>`);
+        if(Fn<=0) return { value:0, display:'0', unit:'HP', alt:'<div class="fma-steps">'+steps.map(x=>'<div class="fma-step">'+x+'</div>').join('')+`<div class="fma-step"><span class="step-why">The slope pushes harder than friction holds, so the load will run away on its own. The drive must hold back ${f(-Fn)} lb (braking), not push.</span></div></div>` };
+      }
+      const n=steps.length+1;
+      const HP=Fn*v/33000, HPin=HP/(eff/100);
+      steps.push(`<b>Step ${n} · Power at the load</b><br>HP = F × speed ÷ 33,000 = ${f(Fn)} × ${f(v)} ft/min ÷ 33,000 = <b>${f(HP)} HP</b><br><span class="step-why">Force × distance per minute is work per minute in ft·lbf. 33,000 ft·lbf per minute is one horsepower. That is ${f(HP*0.7457)} kW.</span>`);
+      if(eff<100) steps.push(`<b>Step ${n+1} · Power into the drive</b><br>HP in = ${f(HP)} ÷ ${f(eff/100)} = <b>${f(HPin)} HP</b><br><span class="step-why">The drive turns ${f(100-eff)}% of its input into heat, so it needs more power going in than the load receives.</span>`);
+      return { value:HPin, display:f(HPin), unit:eff<100?'HP input':'HP', alt:'<div class="fma-steps">'+steps.map(x=>'<div class="fma-step">'+x+'</div>').join('')+'</div>' };
+    }},
   { id:'heat_gen', cat:'power', title:'Heat Generation', formula:'BTU/hr = (1 − Eff) × HP × 2545',
     description:"Heat from inefficiency. Critical for cooler sizing.",
     inputs:[
