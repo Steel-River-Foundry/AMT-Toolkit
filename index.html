@@ -403,12 +403,9 @@
       <div class="header-title">Toolkit</div>
     </div>
   </div>
-  <div class="hdr-row2">
   <div class="search-wrap" id="search-wrap">
     <span class="search-icon">⌕</span>
     <input class="search-input" id="search-input" placeholder="Search formulas, laws, terms..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  </div>
-    <button class="hdr-contact" onclick="openContact()" aria-label="Contact AMT">&#9742; Contact</button>
   </div>
 </header>
 
@@ -5778,7 +5775,7 @@ function renderHelp(){
 /* ===== AMT Field Toolkit start page =====
    Everything people see on the landing page is set here. Change names, text,
    status ('live' or 'soon') or partner logos in this block only. */
-const APP_VERSION = '2026.12.13-0205';
+const APP_VERSION = '2026.12.13-1316';
 /* DRAFT terms (2026-12-13): needs owner/legal review before release. make_amt.py swaps TERMS_OWNER. */
 const TERMS_OWNER = 'Applied Motion Technologies is';
 const TERMS_HTML = '<p><strong>Training and reference aid.</strong> This toolkit is for training and general reference. Results are estimates based on the values you enter, published formulas and rules of thumb. They are not a substitute for manufacturer data, an engineered design, your site\'s procedures, or the judgment of a qualified person.</p>'
@@ -7141,6 +7138,64 @@ function plCountersHtml(){
   if(typeof renderLanding === 'function'){ const rl = renderLanding; renderLanding = function(){ const r = rl.apply(this, arguments); ldBtn(); return r; }; }
   ldBtn(); window.addEventListener('load', ldBtn);
 })();
+/* ===== Contact AMT pop-up card + "Contact us" under the header logo (matches the Toolkit app; Dustin 2026-12-13) ===== */
+function amtContactOpen(){
+  let ov = document.getElementById('amt-contact');
+  if(!ov){
+    const c = AMT_CONTACT, logo = document.querySelector('header .brand-logo').src;
+    const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.name+', '+c.street+', '+c.city);
+    const ext = ' target="_blank" rel="noopener"';
+    ov = document.createElement('div'); ov.id = 'amt-contact';
+    ov.innerHTML = '<div class="src-sheet" role="dialog" aria-label="Contact Applied Motion Technologies">'
+      + '<button class="src-x" onclick="amtContactClose()" aria-label="Close">✕</button>'
+      + '<div class="src-logo"><img src="'+logo+'" alt="Applied Motion Technologies"></div>'
+      + '<div class="src-name">'+c.name+'</div><div class="src-tag">'+c.tagline+'</div>'
+      + '<div class="src-row"><span>Address</span><a href="'+maps+'"'+ext+'>'+c.street+'<br>'+c.city+'</a></div>'
+      + '<div class="src-row"><span>Phone</span><a href="tel:'+c.tel+'">'+c.phone+'</a></div>'
+      + '<div class="src-row"><span>Toll free</span><a href="tel:'+c.telTf+'">'+c.tollfree+'</a></div>'
+      + '<div class="src-row"><span>Email</span><a href="mailto:'+c.email+'">'+c.email+'</a></div>'
+      + '<div class="src-row"><span>Web</span><a href="'+c.web+'"'+ext+'>'+c.webLabel+'</a></div>'
+      + '<a class="src-btn primary" href="mailto:'+c.email+'">Contact us</a>'
+      + '<div class="src-btns"><a class="src-btn" href="tel:'+c.tel+'">Call</a><a class="src-btn" href="'+maps+'"'+ext+'>Directions</a></div>'
+      + '</div>';
+    ov.addEventListener('click', e=>{ if(e.target===ov) amtContactClose(); });
+    document.body.appendChild(ov);
+  }
+  const host = document.body.classList.contains('landing-on') ? document.getElementById('landing') : document.body;
+  if(ov.parentNode !== host) host.appendChild(ov);
+  ov.style.display = 'flex';
+}
+function amtContactClose(){ const ov = document.getElementById('amt-contact'); if(ov) ov.style.display = 'none'; }
+(function(){
+  const st = document.createElement('style');
+  st.textContent = `
+  .brand-link { display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; flex:none; padding:2px 0; }
+  .brand-cta { font-size:11px; font-weight:700; letter-spacing:.4px; color:#fff; opacity:.9; text-decoration:underline; text-underline-offset:2px; line-height:1; }
+  .brand-link:focus-visible { outline:2px solid #fff; outline-offset:3px; border-radius:4px; }
+  #amt-contact { position:fixed; inset:0; background:rgba(0,20,35,.6); z-index:100000; display:none; align-items:flex-end; justify-content:center; }
+  .src-sheet { position:relative; background:var(--surface,#fff); width:100%; max-width:480px; border-radius:16px 16px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); max-height:90vh; overflow:auto; }
+  .src-x { position:absolute; top:10px; right:10px; width:36px; height:36px; border:0; border-radius:50%; background:var(--bg,#F2F4F7); font-size:16px; cursor:pointer; }
+  .src-logo { background:#fff; border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; justify-content:center; margin:0 40px 12px 0; }
+  .src-logo img { height:52px; width:auto; }
+  .src-name { font-size:18px; font-weight:800; color:var(--navy); }
+  .src-tag { font-size:13px; color:var(--muted); margin:2px 0 10px; }
+  .src-row { display:flex; gap:12px; padding:10px 0; border-top:1px solid var(--border); font-size:15px; }
+  .src-row span { width:72px; flex:none; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:700; padding-top:3px; }
+  .src-row a { color:var(--brand); font-weight:600; text-decoration:none; word-break:break-word; }
+  .src-btn { display:block; flex:1; text-align:center; padding:13px 0; border-radius:8px; border:1.5px solid var(--brand); color:var(--brand); font-weight:700; text-decoration:none; font-size:15px; }
+  .src-btn.primary { background:var(--brand); border-color:var(--brand); color:#fff; margin-top:12px; }
+  .src-btns { display:flex; gap:8px; margin-top:8px; }`;
+  document.head.appendChild(st);
+  const chip = document.querySelector('header .brand-chip');
+  if(chip){
+    const w = document.createElement('div'); w.className = 'brand-link'; w.setAttribute('role','button'); w.tabIndex = 0;
+    w.setAttribute('aria-label','Contact Applied Motion Technologies');
+    chip.parentNode.insertBefore(w, chip); w.appendChild(chip);
+    const cap = document.createElement('span'); cap.className = 'brand-cta'; cap.textContent = 'Contact us'; w.appendChild(cap);
+    w.addEventListener('click', ()=>openContact());
+    w.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); openContact(); } });
+  }
+})();
 /* ===== Industrial Electric: Ref/Help tab (Quick Ref, Rules of Thumb, User Guide) =====
    Same tab and renderers as Fluid Power; setBranch swaps the content. Every item reuses
    facts already checked for the electric cards, with the same sources. */
@@ -7304,8 +7359,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 </script>
 <script>
 /* ===== Contact AMT (edit here) ===== */
-function openContact(){ if(document.body.classList.contains('landing-on')) enterBranch('fluidpower'); else if(document.body.classList.contains('br-elec')) setBranch('fluid'); switchTab('reference'); switchRefSection('contact'); }
-document.querySelector('header .brand-chip').addEventListener('click', openContact);
+function openContact(){ amtContactOpen(); }
 const AMT_CONTACT = {
   name:'Applied Motion Technologies Inc.',
   tagline:'Let us handle your hydraulic training needs.',
