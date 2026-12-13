@@ -5777,7 +5777,7 @@ function renderHelp(){
 /* ===== AMT Field Toolkit start page =====
    Everything people see on the landing page is set here. Change names, text,
    status ('live' or 'soon') or partner logos in this block only. */
-const APP_VERSION = '2026.12.13-1316';
+const APP_VERSION = '2026.12.13-1703';
 /* DRAFT terms (2026-12-13): needs owner/legal review before release. make_amt.py swaps TERMS_OWNER. */
 const TERMS_OWNER = 'Applied Motion Technologies is';
 const TERMS_HTML = '<p><strong>Training and reference aid.</strong> This toolkit is for training and general reference. Results are estimates based on the values you enter, published formulas and rules of thumb. They are not a substitute for manufacturer data, an engineered design, your site\'s procedures, or the judgment of a qualified person.</p>'
@@ -7141,6 +7141,7 @@ function plCountersHtml(){
   ldBtn(); window.addEventListener('load', ldBtn);
 })();
 /* ===== Contact AMT pop-up card + "Contact us" under the header logo (matches the Toolkit app; Dustin 2026-12-13) ===== */
+const AMT_FEEDBACK = 'Dgoins@steelriverfoundry.com'; /* Dustin 2026-12-13: app feedback email (same as QR slide) */
 function amtContactOpen(){
   let ov = document.getElementById('amt-contact');
   if(!ov){
@@ -7159,12 +7160,17 @@ function amtContactOpen(){
       + '<div class="src-row"><span>Web</span><a href="'+c.web+'"'+ext+'>'+c.webLabel+'</a></div>'
       + '<a class="src-btn primary" href="mailto:'+c.email+'">Contact us</a>'
       + '<div class="src-btns"><a class="src-btn" href="tel:'+c.tel+'">Call</a><a class="src-btn" href="'+maps+'"'+ext+'>Directions</a></div>'
+      + '<div class="src-fb"><div class="src-fb-h">Help make the app better</div><div class="src-fb-t">Spot an error, want to see an addition, or have general feedback? Send it straight to the app&rsquo;s developer.</div><a class="src-btn src-fb-btn" id="src-fb-link" href="#">&#9993; Send feedback</a></div>'
       + '</div>';
     ov.addEventListener('click', e=>{ if(e.target===ov) amtContactClose(); });
     document.body.appendChild(ov);
   }
   const host = document.body.classList.contains('landing-on') ? document.getElementById('landing') : document.body;
   if(ov.parentNode !== host) host.appendChild(ov);
+  const fb = document.getElementById('src-fb-link');
+  if(fb){ const br = document.body.classList.contains('br-elec')?'Industrial Electric':document.body.classList.contains('landing-on')?'Start page':'Fluid Power';
+    const ver = (typeof APP_VERSION!=='undefined')?APP_VERSION:'';
+    fb.href = 'mailto:'+AMT_FEEDBACK+'?subject='+encodeURIComponent('AMT Field Toolkit feedback')+'&body='+encodeURIComponent('Error, addition, or feedback:\n\n\n\nWhere in the app: '+br+'\nApp version: '+ver+'\n'); }
   ov.style.display = 'flex';
 }
 function amtContactClose(){ const ov = document.getElementById('amt-contact'); if(ov) ov.style.display = 'none'; }
@@ -7186,7 +7192,11 @@ function amtContactClose(){ const ov = document.getElementById('amt-contact'); i
   .src-row a { color:var(--brand); font-weight:600; text-decoration:none; word-break:break-word; }
   .src-btn { display:block; flex:1; text-align:center; padding:13px 0; border-radius:8px; border:1.5px solid var(--brand); color:var(--brand); font-weight:700; text-decoration:none; font-size:15px; }
   .src-btn.primary { background:var(--brand); border-color:var(--brand); color:#fff; margin-top:12px; }
-  .src-btns { display:flex; gap:8px; margin-top:8px; }`;
+  .src-btns { display:flex; gap:8px; margin-top:8px; }
+  .src-fb { margin-top:16px; padding:12px; border:1px dashed var(--border); border-radius:12px; background:var(--bg,#F2F4F7); }
+  .src-fb-h { font-size:14px; font-weight:800; color:var(--navy); }
+  .src-fb-t { font-size:13px; color:var(--muted); margin:4px 0 10px; line-height:1.4; }
+  .src-fb-btn { display:block; text-align:center; margin:0; }`;
   document.head.appendChild(st);
   const chip = document.querySelector('header .brand-chip');
   if(chip){
@@ -7319,6 +7329,7 @@ function goHome(){
   try{ if(typeof hideSticky==='function') hideSticky(); }catch(e){}
   document.body.classList.add('landing-on'); window.scrollTo(0,0);
 }
+
 renderLanding();
 </script>
 <script>
